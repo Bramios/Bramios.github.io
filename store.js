@@ -4,7 +4,7 @@
    ===================================================================== */
 
 const STORE = {
-  tebex: "https://blockchamp.tebex.store",            // your Tebex store
+  tebexToken: "PASTE-PUBLIC-TOKEN-HERE",             // Tebex > Integrations > API Keys > PUBLIC token (never the private key!)
   ip: "euproxy01.beaconhosting.org:8006",            // server IP (Copy IP button)
   discord: "https://discord.gg/NACUkEfXJg",          // your Discord invite link
   discordCode: "NACUkEfXJg",                         // only the code part, for the member count
@@ -21,7 +21,7 @@ const VOTE_SITES = [
 ];
 const VOTE_INTRO = "Vote on every site, every day. Each vote gives you $10,000 in-game.";
 
-// Each package: id = the Tebex package id (the Buy button goes to that package on Tebex)
+// Each package: id = the Tebex package id
 const CATEGORIES = [
   {
     key: "ranks", title: "Ranks", color: "#12a8f2", icon: "img/card-ranks.png",
@@ -79,7 +79,6 @@ const CATEGORIES = [
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = n => STORE.currency + n.toFixed(2);
-const buyUrl = id => STORE.tebex + "/package/" + id;
 
 function header(active) {
   const nav = [["STORE", "index.html", "store"], ["VOTE", "vote.html", "vote"], ["DISCORD", STORE.discord, "discord"]];
@@ -144,7 +143,7 @@ function category(key) {
           <h3>${esc(p.name)}</h3>
           <ul>${p.perks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
           <div class="price">${money(p.price)}</div>
-          <a class="buy" href="${buyUrl(p.id)}">BUY NOW</a>
+          <button class="buy" data-add="${p.id}">ADD TO CART</button>
         </div>`).join("")}
     </div>
   </main>`;
@@ -162,6 +161,7 @@ function vote() {
 function page(key) {
   const isVote = key === "vote";
   document.body.innerHTML = header(isVote ? "vote" : "store") + (isVote ? vote() : key ? category(key) : home()) + footer();
+  startCart();
   const copy = () => {
     navigator.clipboard.writeText(STORE.ip).then(() => {
       const el = document.getElementById("ip");
@@ -175,4 +175,149 @@ function page(key) {
     .then(d => { if (d.players) document.getElementById("players").textContent = d.players.online; }).catch(() => {});
   fetch("https://discord.com/api/v9/invites/" + STORE.discordCode + "?with_counts=true").then(r => r.json())
     .then(d => { if (d.approximate_member_count) document.getElementById("members").textContent = d.approximate_member_count; }).catch(() => {});
+}
+
+/* ============================ shopping cart ============================ */
+
+const PACKS = new Map(CATEGORIES.flatMap(c => c.packages.map(p => [p.id, { ...p, cat: c.key }])));
+const ONE_ONLY = ["ranks", "upgrades"];               // you can't buy the same rank twice
+const API = "https://headless.tebex.io/api/";
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let cart = [];                                        // [{ id, qty }]
+let busy = false;
+
+function startCart() {
+  const paid = new URLSearchParams(location.search).has("paid");
+  if (paid) { save("bc-cart", []); history.replaceState(null, "", location.pathname); }
+  const saved = load("bc-cart", []);
+  cart = Array.isArray(saved) ? saved.filter(i => i && PACKS.has(i.id) && i.qty > 0) : [];
+
+  document.body.insertAdjacentHTML("beforeend", `
+    <button class="cartbtn" id="cartbtn">CART <b id="cartcount">0</b></button>
+    <dialog class="cart" id="cart" aria-label="Shopping cart">
+      <div class="carthead"><h2>YOUR CART</h2><button id="cartclose" aria-label="Close cart">X</button></div>
+      <p class="note" id="cartnote" role="status"></p>
+      <div id="cartitems"></div>
+      <form id="cartform">
+        <div class="total"><span>TOTAL</span><span id="carttotal"></span></div>
+        <small>VAT is added at checkout.</small>
+        <label for="mcname">Your Minecraft name</label>
+        <input id="mcname" autocomplete="off" spellcheck="false" maxlength="17" placeholder="Steve">
+        <p class="err" id="carterr" role="alert"></p>
+        <button class="buy" id="checkout">CHECKOUT</button>
+      </form>
+    </dialog>`);
+
+  const box = document.getElementById("cart");
+  const name = document.getElementById("mcname");
+  name.value = String(load("bc-name", ""));
+  name.oninput = () => save("bc-name", name.value.trim());
+  document.getElementById("cartbtn").onclick = () => openCart("");
+  document.getElementById("cartclose").onclick = () => box.close();
+  box.onclick = e => { if (e.target === box) box.close(); };          // click next to the cart closes it
+  document.getElementById("cartform").onsubmit = e => { e.preventDefault(); checkout(); };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-add],[data-plus],[data-minus],[data-del]");
+    if (!b || busy) return;
+    if (b.dataset.add) return add(+b.dataset.add);
+    const id = +(b.dataset.plus || b.dataset.minus || b.dataset.del);
+    const item = cart.find(i => i.id === id);
+    if (!item) return;
+    if (b.dataset.plus) item.qty = Math.min(99, item.qty + 1);
+    if (b.dataset.minus) item.qty--;
+    if (b.dataset.del) item.qty = 0;
+    cart = cart.filter(i => i.qty > 0);
+    drawCart();
+  });
+  window.addEventListener("pageshow", e => { if (e.persisted) { setBusy(false); } });   // back button from checkout
+  drawCart();
+  if (paid) openCart("Payment done. Thank you! Join the server to get your items.");
+}
+
+function add(id) {
+  const p = PACKS.get(id);
+  if (!p) return;
+  let note = p.name + " added.";
+  const item = cart.find(i => i.id === id);
+  if (item && ONE_ONLY.includes(p.cat)) note = p.name + " is already in your cart.";
+  else if (item) item.qty = Math.min(99, item.qty + 1);
+  else {
+    if (p.cat === "ranks") {                          // a higher rank already includes the lower ones
+      const old = cart.find(i => PACKS.get(i.id).cat === "ranks");
+      if (old) { note = PACKS.get(old.id).name + " was swapped for " + p.name + "."; cart = cart.filter(i => i !== old); }
+    }
+    cart.push({ id, qty: 1 });
+  }
+  drawCart();
+  openCart(note);
+}
+
+function openCart(note) {
+  document.getElementById("cartnote").textContent = note;
+  document.getElementById("carterr").textContent = "";
+  const box = document.getElementById("cart");
+  if (!box.open) box.showModal();
+}
+
+function drawCart() {
+  save("bc-cart", cart);
+  document.getElementById("cartcount").textContent = cart.reduce((n, i) => n + i.qty, 0);
+  document.getElementById("cartform").hidden = !cart.length;
+  document.getElementById("carttotal").textContent = money(cart.reduce((n, i) => n + PACKS.get(i.id).price * i.qty, 0));
+  document.getElementById("cartitems").innerHTML = cart.length ? cart.map(i => {
+    const p = PACKS.get(i.id);
+    return `<div class="item">
+      <img src="${p.img}" alt="">
+      <div><strong>${esc(p.name)}</strong><span>${money(p.price * i.qty)}</span></div>
+      ${ONE_ONLY.includes(p.cat) ? "" : `<div class="qty"><button data-minus="${p.id}" aria-label="One less ${esc(p.name)}">-</button><b>${i.qty}</b><button data-plus="${p.id}" aria-label="One more ${esc(p.name)}">+</button></div>`}
+      <button class="del" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">X</button>
+    </div>`;
+  }).join("") : '<p class="empty">Your cart is empty.</p>';
+}
+
+function setBusy(on) {
+  busy = on;
+  const b = document.getElementById("checkout");
+  b.disabled = on;
+  b.textContent = on ? "LOADING..." : "CHECKOUT";
+}
+
+async function tebex(path, body) {
+  let res;
+  try {
+    res = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
+  } catch { throw new Error("Can't reach Tebex right now. Try again in a minute."); }
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.detail || d.error_message || d.message || d.title || "Tebex error " + res.status);
+  return d.data || d;
+}
+
+// Makes a Tebex basket with everything in the cart, then opens the Tebex payment page
+async function checkout() {
+  const err = document.getElementById("carterr");
+  const user = document.getElementById("mcname").value.trim();
+  err.textContent = "";
+  if (busy || !cart.length) return;
+  if (!/^\.?[A-Za-z0-9_]{3,16}$/.test(user)) { err.textContent = "Fill in your exact Minecraft name."; return; }
+  if (STORE.tebexToken.startsWith("PASTE")) { err.textContent = "The store is not open yet. (Owner: add your Tebex public token in store.js)"; return; }
+  setBusy(true);
+  try {
+    const home = new URL("index.html", location.href).href;
+    const basket = await tebex("accounts/" + encodeURIComponent(STORE.tebexToken) + "/baskets",
+      { username: user, complete_url: home + "?paid=1", cancel_url: home, complete_auto_redirect: true });
+    let url = basket.links && basket.links.checkout;
+    for (const i of cart) {
+      try {
+        const b = await tebex("baskets/" + basket.ident + "/packages", { package_id: i.id, quantity: i.qty });
+        url = (b.links && b.links.checkout) || url;
+      } catch (e) { throw new Error(PACKS.get(i.id).name + ": " + e.message); }
+    }
+    if (!url) throw new Error("Tebex did not send a payment page.");
+    location.href = url;
+  } catch (e) {
+    err.textContent = e.message;
+    setBusy(false);
+  }
 }

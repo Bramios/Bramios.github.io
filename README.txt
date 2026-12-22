@@ -14,7 +14,10 @@ CHANGE STUFF: everything is in store.js at the top
  - package names, prices, perks
  (if you change a price on Tebex, change it in store.js too)
 
-The Buy Now buttons open the package on https://blockchamp.tebex.store
-Your Tebex store must be live (finish "Continue setup" in Tebex) for buying to work.
+SHOPPING CART (needed before anyone can buy):
+ 1. Tebex > Integrations > API Keys  (https://creator.tebex.io/developers/api-keys)
+ 2. Copy the PUBLIC token. NEVER put the private key in the website.
+ 3. In store.js, replace PASTE-PUBLIC-TOKEN-HERE with it.
+Your Tebex store must also be open (finish "Continue setup" in Tebex).
 
 DOMAIN LATER: Settings > Pages > Custom domain.
