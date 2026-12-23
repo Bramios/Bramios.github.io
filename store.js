@@ -8,7 +8,9 @@ const STORE = {
   ip: "euproxy01.beaconhosting.org:8006",            // server IP (Copy IP button)
   discord: "https://discord.gg/NACUkEfXJg",          // your Discord invite link
   discordCode: "NACUkEfXJg",                         // only the code part, for the member count
-  currency: "$"
+  currency: "$",
+  // list of patrons, the BlockHeroPatron plugin keeps this up to date
+  patrons: "https://raw.githubusercontent.com/bramios/blockchamp-data/main/patrons.json"
 };
 
 // Vote page: one button per site
@@ -20,6 +22,10 @@ const VOTE_SITES = [
   { name: "Minecraft Server List", url: "https://minecraft-server-list.com/server/526305/#vote" }
 ];
 const VOTE_INTRO = "Vote on every site, every day. Each vote gives you $10,000 in-game.";
+
+// Patron page
+const PATRON_INTRO = "Spend a total of $500 on the store and become a Patron. Type /patron in-game to see your progress.";
+const PATRON_PERKS = ["Patron prefix", "All Demigod perks", "1 Dragon Key every month", "Your name on this page"];
 
 // Each package: id = the Tebex package id
 const CATEGORIES = [
@@ -81,7 +87,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const money = n => STORE.currency + n.toFixed(2);
 
 function header(active) {
-  const nav = [["STORE", "index.html", "store"], ["VOTE", "vote.html", "vote"], ["DISCORD", STORE.discord, "discord"]];
+  const nav = [["STORE", "index.html", "store"], ["PATRONS", "patrons.html", "patrons"], ["VOTE", "vote.html", "vote"], ["DISCORD", STORE.discord, "discord"]];
   return `
   <header class="top">
     <nav class="nav">${nav.map(([t, h, k]) => `<a href="${esc(h)}"${k === active ? ' class="on"' : ""}>${t}</a>`).join("")}</nav>
@@ -158,10 +164,41 @@ function vote() {
   </main>`;
 }
 
+function patrons() {
+  return `<main class="wrap">
+    <div class="cathead" style="--c:#d92fa8"><div><h1>PATRONS</h1><p>${esc(PATRON_INTRO)}</p></div></div>
+    <ul class="perks">${PATRON_PERKS.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <h2 class="ptitle">OUR PATRONS <span class="pill" id="pcount" hidden></span></h2>
+    <div class="patrons" id="patrons" role="status"><p class="pempty">Loading...</p></div>
+  </main>`;
+}
+
+async function loadPatrons() {
+  const box = document.getElementById("patrons");
+  try {
+    const res = await fetch(STORE.patrons);
+    if (!res.ok && res.status !== 404) throw new Error();
+    const list = res.ok ? (await res.json()).patrons : [];               // 404 = there is no list yet
+    if (!list.length) { box.innerHTML = '<p class="pempty">No patrons yet. You can be the first one!</p>'; return; }
+    const day = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    box.innerHTML = list.map(p => `
+      <div class="patron">
+        <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.uuid)}/64" alt="" width="64" height="64" loading="lazy">
+        <div><strong>${esc(p.name)}</strong><span>Since ${esc(day(p.since))}</span></div>
+      </div>`).join("");
+    const n = document.getElementById("pcount");
+    n.textContent = list.length;
+    n.hidden = false;
+  } catch {
+    box.innerHTML = '<p class="pempty">The list can\'t load right now. Try again later.</p>';
+  }
+}
+
 function page(key) {
-  const isVote = key === "vote";
-  document.body.innerHTML = header(isVote ? "vote" : "store") + (isVote ? vote() : key ? category(key) : home()) + footer();
+  const extra = { vote, patrons }[key];
+  document.body.innerHTML = header(extra ? key : "store") + (extra ? extra() : key ? category(key) : home()) + footer();
   startCart();
+  if (key === "patrons") loadPatrons();
   const copy = () => {
     navigator.clipboard.writeText(STORE.ip).then(() => {
       const el = document.getElementById("ip");
