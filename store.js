@@ -14,6 +14,15 @@ const STORE = {
   patrons: "https://raw.githubusercontent.com/bramios/blockchamp-data/main/patrons.json"
 };
 
+// Sale: shows the lower prices and a timer, and stops by itself. +01:00 = Dutch winter time.
+// This only changes what the website SHOWS. Make the same sale in Tebex too (Engagement > Sales)!
+const SALE = {
+  percent: 50,
+  start: "2026-12-25T21:00:00+01:00",
+  end:   "2026-12-25T22:00:00+01:00",
+  title: "RELEASE SALE"
+};
+
 // Vote page: one button per site
 const VOTE_SITES = [
   { name: "Minecraft-MP", url: "https://minecraft-mp.com/server/368716/vote/" },
@@ -84,7 +93,7 @@ const CATEGORIES = [
 
 /* ============================ no need to edit below ============================ */
 
-// Test the store while it says "coming soon": open  https://bramios.github.io/?test  (only works in that browser tab)
+// Test the store while it says "coming soon": open  https://store.blockchamp.xyz/?test  (only works in that browser tab)
 try {
   if (new URLSearchParams(location.search).has("test")) sessionStorage.setItem("bc-test", "1");
   if (sessionStorage.getItem("bc-test")) STORE.comingSoon = false;
@@ -92,6 +101,22 @@ try {
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = n => STORE.currency + n.toFixed(2);
+
+const saleOn = () => SALE.percent > 0 && Date.now() >= Date.parse(SALE.start) && Date.now() < Date.parse(SALE.end);
+const onSale = saleOn();                              // the page reloads when the sale starts or stops
+const now = p => onSale ? Math.round(p.price * (100 - SALE.percent) + 1e-6) / 100 : p.price;
+
+function sale() {
+  return onSale ? `<div class="soon sale"><b>${esc(SALE.title)}: ${SALE.percent}% OFF EVERYTHING</b><span>Ends in <strong id="saletime"></strong></span></div>` : "";
+}
+
+function saleClock() {
+  if (saleOn() !== onSale) { if (!busy) location.reload(); return; }
+  const el = document.getElementById("saletime");
+  if (!el) return;
+  const s = Math.max(0, Math.floor((Date.parse(SALE.end) - Date.now()) / 1000)), two = n => String(n).padStart(2, "0");
+  el.textContent = two(Math.floor(s / 3600)) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60);
+}
 
 function header(active) {
   const nav = [["STORE", "index.html", "store"], ["PATRONS", "patrons.html", "patrons"], ["VOTE", "vote.html", "vote"], ["DISCORD", STORE.discord, "discord"]];
@@ -136,7 +161,7 @@ function home() {
       <div><h2>${esc(c.title.toUpperCase())}</h2><p>${sub}</p></div>
     </a>`;
   return `<main class="wrap">
-    ${soon()}
+    ${soon()}${sale()}
     <div class="grid">
       ${card(ranks, "big")}
       ${card(keys, "")}
@@ -149,7 +174,7 @@ function home() {
 function category(key) {
   const c = CATEGORIES.find(x => x.key === key);
   return `<main class="wrap">
-    ${soon()}
+    ${soon()}${sale()}
     <div class="crumbs"><a href="index.html">STORE</a> / ${esc(c.title.toUpperCase())}</div>
     <div class="cathead" style="--c:${c.color}">
       <img src="${c.icon}" alt="">
@@ -162,7 +187,7 @@ function category(key) {
           <img src="${p.img}" alt="${esc(p.name)}">
           <h3>${esc(p.name)}</h3>
           <ul>${p.perks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-          <div class="price">${money(p.price)}</div>
+          <div class="price">${onSale ? `<s>${money(p.price)}</s> ` : ""}${money(now(p))}</div>
           ${STORE.comingSoon ? '<button class="buy" disabled>COMING SOON</button>' : `<button class="buy" data-add="${p.id}">ADD TO CART</button>`}
         </div>`).join("")}
     </div>
@@ -213,6 +238,8 @@ function page(key) {
   document.body.innerHTML = header(extra ? key : "store") + (extra ? extra() : key ? category(key) : home()) + footer();
   if (!STORE.comingSoon) startCart();
   if (key === "patrons") loadPatrons();
+  saleClock();
+  setInterval(saleClock, 1000);
   const copy = () => {
     navigator.clipboard.writeText(STORE.ip).then(() => {
       const el = document.getElementById("ip");
@@ -316,12 +343,12 @@ function drawCart() {
   save("bc-cart", cart);
   document.getElementById("cartcount").textContent = cart.reduce((n, i) => n + i.qty, 0);
   document.getElementById("cartform").hidden = !cart.length;
-  document.getElementById("carttotal").textContent = money(cart.reduce((n, i) => n + PACKS.get(i.id).price * i.qty, 0));
+  document.getElementById("carttotal").textContent = money(cart.reduce((n, i) => n + now(PACKS.get(i.id)) * i.qty, 0));
   document.getElementById("cartitems").innerHTML = cart.length ? cart.map(i => {
     const p = PACKS.get(i.id);
     return `<div class="item">
       <img src="${p.img}" alt="">
-      <div><strong>${esc(p.name)}</strong><span>${money(p.price * i.qty)}</span></div>
+      <div><strong>${esc(p.name)}</strong><span>${money(now(p) * i.qty)}</span></div>
       ${ONE_ONLY.includes(p.cat) ? "" : `<div class="qty"><button data-minus="${p.id}" aria-label="One less ${esc(p.name)}">-</button><b>${i.qty}</b><button data-plus="${p.id}" aria-label="One more ${esc(p.name)}">+</button></div>`}
       <button class="del" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">X</button>
     </div>`;
