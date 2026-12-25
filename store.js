@@ -4,6 +4,7 @@
    ===================================================================== */
 
 const STORE = {
+  comingSoon: true,                                  // true = "coming soon", nobody can buy. false = the store is open
   tebexToken: "PASTE-PUBLIC-TOKEN-HERE",             // Tebex > Integrations > API Keys > PUBLIC token (never the private key!)
   ip: "euproxy01.beaconhosting.org:8006",            // server IP (Copy IP button)
   discord: "https://discord.gg/NACUkEfXJg",          // your Discord invite link
@@ -115,6 +116,11 @@ function footer() {
   </footer>`;
 }
 
+function soon() {
+  return STORE.comingSoon ? `<div class="soon"><b>STORE COMING SOON</b><span>You can look around already, but you can't buy anything yet. Join our Discord to hear when it opens.</span>
+    <a href="${esc(STORE.discord)}" target="_blank" rel="noopener">JOIN DISCORD</a></div>` : "";
+}
+
 function home() {
   const [ranks, upgrades, gems, keys] = CATEGORIES;
   const card = (c, cls, sub = "CLICK TO BROWSE") => `
@@ -124,6 +130,7 @@ function home() {
       <div><h2>${esc(c.title.toUpperCase())}</h2><p>${sub}</p></div>
     </a>`;
   return `<main class="wrap">
+    ${soon()}
     <div class="grid">
       ${card(ranks, "big")}
       ${card(keys, "")}
@@ -136,6 +143,7 @@ function home() {
 function category(key) {
   const c = CATEGORIES.find(x => x.key === key);
   return `<main class="wrap">
+    ${soon()}
     <div class="crumbs"><a href="index.html">STORE</a> / ${esc(c.title.toUpperCase())}</div>
     <div class="cathead" style="--c:${c.color}">
       <img src="${c.icon}" alt="">
@@ -149,7 +157,7 @@ function category(key) {
           <h3>${esc(p.name)}</h3>
           <ul>${p.perks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
           <div class="price">${money(p.price)}</div>
-          <button class="buy" data-add="${p.id}">ADD TO CART</button>
+          ${STORE.comingSoon ? '<button class="buy" disabled>COMING SOON</button>' : `<button class="buy" data-add="${p.id}">ADD TO CART</button>`}
         </div>`).join("")}
     </div>
   </main>`;
@@ -197,7 +205,7 @@ async function loadPatrons() {
 function page(key) {
   const extra = { vote, patrons }[key];
   document.body.innerHTML = header(extra ? key : "store") + (extra ? extra() : key ? category(key) : home()) + footer();
-  startCart();
+  if (!STORE.comingSoon) startCart();
   if (key === "patrons") loadPatrons();
   const copy = () => {
     navigator.clipboard.writeText(STORE.ip).then(() => {
@@ -336,7 +344,7 @@ async function checkout() {
   const err = document.getElementById("carterr");
   const user = document.getElementById("mcname").value.trim();
   err.textContent = "";
-  if (busy || !cart.length) return;
+  if (STORE.comingSoon || busy || !cart.length) return;
   if (!/^\.?[A-Za-z0-9_]{3,16}$/.test(user)) { err.textContent = "Fill in your exact Minecraft name."; return; }
   if (STORE.tebexToken.startsWith("PASTE")) { err.textContent = "The store is not open yet. (Owner: add your Tebex public token in store.js)"; return; }
   setBusy(true);
