@@ -18,7 +18,7 @@ const STORE = {
 // This only changes what the website SHOWS. Make the same sale in Tebex too (Engagement > Sales)!
 const SALE = {
   percent: 50,
-  start: "2026-12-25T21:00:00+01:00",
+  start: "2026-12-25T20:00:00+01:00",
   end:   "2026-12-25T22:00:00+01:00",
   title: "RELEASE SALE"
 };
