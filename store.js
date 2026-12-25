@@ -4,12 +4,12 @@
    ===================================================================== */
 
 const STORE = {
-  comingSoon: true,                                  // true = "coming soon", nobody can buy. false = the store is open
+  comingSoon: false,                                  // true = "coming soon", nobody can buy. false = the store is open
   tebexToken: "128uw-e733219831ec3f0bd49653ad5112b27c9131295e",            // Tebex > Integrations > API Keys > PUBLIC token (never the private key!)
   ip: "euproxy01.beaconhosting.org:8006",            // server IP (Copy IP button)
   discord: "https://discord.gg/NACUkEfXJg",          // your Discord invite link
   discordCode: "NACUkEfXJg",                         // only the code part, for the member count
-  currency: "€",
+  currency: "$",
   // list of patrons, the BlockHeroPatron plugin keeps this up to date
   patrons: "https://raw.githubusercontent.com/bramios/blockchamp-data/main/patrons.json"
 };
@@ -34,13 +34,13 @@ const CATEGORIES = [
     key: "ranks", title: "Ranks", color: "#12a8f2", icon: "img/card-ranks.png",
     intro: "Permanent ranks. Every rank also gets everything from the ranks below it.",
     packages: [
-      { id: 7909291, name: "Hero", price: 9, img: "img/rank_hero.png",
+      { id: 7909291, name: "Hero", price: 9.99, img: "img/rank_hero.png",
         perks: ["[HERO] prefix", "3 homes", "/kit hero every 2 days", "/hat /workbench /trash", "/anvil /echest /feed", "Hero daily reward"] },
-      { id: 7909293, name: "Paladin", price: 23, img: "img/rank_paladin.png",
+      { id: 7909293, name: "Paladin", price: 24.99, img: "img/rank_paladin.png",
         perks: ["Everything from Hero", "[PALADIN] prefix", "5 homes", "/kit paladin every 3 days", "/repair /near", "/grindstone /stonecutter /smithingtable", "Paladin daily reward"] },
-      { id: 7909296, name: "Champion", price: 47, img: "img/rank_champion.png",
+      { id: 7909296, name: "Champion", price: 49.99, img: "img/rank_champion.png",
         perks: ["Everything from Paladin", "[CHAMPION] prefix", "7 homes", "/kit champion every 5 days", "/heal /back", "/enchanttable /rename", "Champion daily reward"] },
-      { id: 7909297, name: "Demigod", price: 84, img: "img/rank_demigod.png", tag: "BEST",
+      { id: 7909297, name: "Demigod", price: 89.99, img: "img/rank_demigod.png", tag: "BEST",
         perks: ["Everything from Champion", "[DEMIGOD] prefix", "10 homes", "/kit demigod every 7 days", "/top /glow /lore", "Demigod daily reward"] }
     ]
   },
@@ -48,11 +48,11 @@ const CATEGORIES = [
     key: "upgrades", title: "Rank Upgrades", color: "#25b84a", icon: "img/card-upgrades.png",
     intro: "Already have a rank? Only pay the difference. You keep everything you had.",
     packages: [
-      { id: 7909300, name: "Hero > Paladin", price: 14, img: "img/rank_paladin.png",
+      { id: 7909300, name: "Hero > Paladin", price: 14.99, img: "img/rank_paladin.png",
         perks: ["Needs the Hero rank", "Get all Paladin perks right away"] },
-      { id: 7909301, name: "Paladin > Champion", price: 23, img: "img/rank_champion.png",
+      { id: 7909301, name: "Paladin > Champion", price: 24.99, img: "img/rank_champion.png",
         perks: ["Needs the Paladin rank", "Get all Champion perks right away"] },
-      { id: 7909304, name: "Champion > Demigod", price: 37, img: "img/rank_demigod.png",
+      { id: 7909304, name: "Champion > Demigod", price: 39.99, img: "img/rank_demigod.png",
         perks: ["Needs the Champion rank", "Get all Demigod perks right away"] }
     ]
   },
@@ -60,24 +60,24 @@ const CATEGORIES = [
     key: "gems", title: "Gems", color: "#8b4dff", icon: "img/card-gems.png",
     intro: "The rarest currency on BlockChamp. Spend them in the Gem Store and the Night Market, or trade them with other players. You must be online to receive them.",
     packages: [
-      { id: 7909306, name: "10 Gems", price: 9, img: "img/gems_10.png", perks: ["Straight to your balance"] },
-      { id: 7909307, name: "25 Gems", price: 23, img: "img/gems_25.png", perks: ["Straight to your balance"] },
-      { id: 7909309, name: "60 Gems", price: 51, img: "img/gems_60.png", perks: ["Straight to your balance"] },
-      { id: 7909310, name: "100 Gems", price: 84, img: "img/gems_100.png", tag: "BEST VALUE", perks: ["Straight to your balance"] }
+      { id: 7909306, name: "10 Gems", price: 9.99, img: "img/gems_10.png", perks: ["Straight to your balance"] },
+      { id: 7909307, name: "25 Gems", price: 24.99, img: "img/gems_25.png", perks: ["Straight to your balance"] },
+      { id: 7909309, name: "60 Gems", price: 54.99, img: "img/gems_60.png", perks: ["Straight to your balance"] },
+      { id: 7909310, name: "100 Gems", price: 89.99, img: "img/gems_100.png", tag: "BEST VALUE", perks: ["Straight to your balance"] }
     ]
   },
   {
     key: "keys", title: "Crate Keys", color: "#f2780f", icon: "img/card-crates.png",
     intro: "Open them at spawn. You must be online to receive keys.",
     packages: [
-      { id: 7909313, name: "1x Hearts Key", price: 4, img: "img/key_hearts_1.png", perks: ["Extra hearts and lifesteal items"] },
-      { id: 7909316, name: "5x Hearts Key", price: 14, img: "img/key_hearts_5.png", perks: ["Extra hearts and lifesteal items"] },
-      { id: 7909318, name: "1x Luxury Key", price: 5, img: "img/key_luxury_1.png", perks: ["Luxury netherite set and rare loot"] },
-      { id: 7909319, name: "5x Luxury Key", price: 19, img: "img/key_luxury_5.png", perks: ["Luxury netherite set and rare loot"] },
-      { id: 7909321, name: "1x Eternal Key", price: 7, img: "img/key_eternal_1.png", perks: ["Eternal set, weapons and multitools"] },
-      { id: 7909322, name: "5x Eternal Key", price: 23, img: "img/key_eternal_5.png", perks: ["Eternal set, weapons and multitools"] },
-      { id: 7909324, name: "1x Dragon Key", price: 8, img: "img/key_dragon_1.png", perks: ["Dragon gear, tags and join messages"] },
-      { id: 7909327, name: "5x Dragon Key", price: 37, img: "img/key_dragon_5.png", tag: "HOT", perks: ["Dragon gear, tags and join messages"] }
+      { id: 7909313, name: "1x Hearts Key", price: 3.99, img: "img/key_hearts_1.png", perks: ["Extra hearts and lifesteal items"] },
+      { id: 7909316, name: "5x Hearts Key", price: 14.99, img: "img/key_hearts_5.png", perks: ["Extra hearts and lifesteal items"] },
+      { id: 7909318, name: "1x Luxury Key", price: 4.99, img: "img/key_luxury_1.png", perks: ["Luxury netherite set and rare loot"] },
+      { id: 7909319, name: "5x Luxury Key", price: 19.99, img: "img/key_luxury_5.png", perks: ["Luxury netherite set and rare loot"] },
+      { id: 7909321, name: "1x Eternal Key", price: 6.99, img: "img/key_eternal_1.png", perks: ["Eternal set, weapons and multitools"] },
+      { id: 7909322, name: "5x Eternal Key", price: 24.99, img: "img/key_eternal_5.png", perks: ["Eternal set, weapons and multitools"] },
+      { id: 7909324, name: "1x Dragon Key", price: 8.99, img: "img/key_dragon_1.png", perks: ["Dragon gear, tags and join messages"] },
+      { id: 7909327, name: "5x Dragon Key", price: 39.99, img: "img/key_dragon_5.png", tag: "HOT", perks: ["Dragon gear, tags and join messages"] }
     ]
   }
 ];
