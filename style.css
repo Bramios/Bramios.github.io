@@ -94,6 +94,8 @@ img { image-rendering: pixelated; }
 .pkg img { width: 100%; border-radius: 12px; image-rendering: auto; }
 .pkg h3 { margin: 14px 0 8px; font-size: 26px; font-weight: 700; }
 .pkg ul { margin: 0 0 14px; padding-left: 18px; font-size: 16px; line-height: 1.7; color: #33475e; flex: 1; }
+.sale span { flex: 0 1 auto; margin-left: auto; font-size: 26px; }
+.price s { font-size: 24px; font-weight: 400; opacity: .55; }
 .price { font-size: 35px; font-weight: 700; margin-bottom: 12px; }
 .buy {
   display: block; text-align: center; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 22px;
