@@ -6,7 +6,7 @@
 const STORE = {
   comingSoon: false,                                  // true = "coming soon", nobody can buy. false = the store is open
   tebexToken: "128uw-e733219831ec3f0bd49653ad5112b27c9131295e",            // Tebex > Integrations > API Keys > PUBLIC token (never the private key!)
-  ip: "euproxy01.beaconhosting.org:8006",            // server IP (Copy IP button)
+  ip: "play.blockchamp.xyz",            // server IP (Copy IP button)
   discord: "https://discord.gg/NACUkEfXJg",          // your Discord invite link
   discordCode: "NACUkEfXJg",                         // only the code part, for the member count
   currency: "$",
