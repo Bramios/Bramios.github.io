@@ -85,8 +85,11 @@ const CATEGORIES = [
       { id: 7909319, name: "5x Luxury Key", price: 19.99, img: "img/key_luxury_5.png", perks: ["Luxury netherite set and rare loot"] },
       { id: 7909321, name: "1x Eternal Key", price: 6.99, img: "img/key_eternal_1.png", perks: ["Eternal set, weapons and multitools"] },
       { id: 7909322, name: "5x Eternal Key", price: 24.99, img: "img/key_eternal_5.png", perks: ["Eternal set, weapons and multitools"] },
-      { id: 7909324, name: "1x Dragon Key", price: 8.99, img: "img/key_dragon_1.png", perks: ["Dragon gear, tags and join messages"] },
-      { id: 7909327, name: "5x Dragon Key", price: 39.99, img: "img/key_dragon_5.png", tag: "HOT", perks: ["Dragon gear, tags and join messages"] }
+      // -1 to -4 = put the Tebex package id here. The button says COMING SOON until you do.
+      { id: -1, name: "1x Lunar Key", price: 8.99, img: "img/key_lunar_1.png", perks: ["Serpent weapons, tools and armor"] },
+      { id: -2, name: "5x Lunar Key", price: 39.99, img: "img/key_lunar_5.png", perks: ["Serpent weapons, tools and armor"] },
+      { id: -3, name: "1x Angels vs Demons Key", price: 8.99, img: "img/key_avd_1.png", tag: "NEW", perks: ["Angel and demon gear, tags and join messages"] },
+      { id: -4, name: "5x Angels vs Demons Key", price: 39.99, img: "img/key_avd_5.png", tag: "HOT", perks: ["Angel and demon gear, tags and join messages"] }
     ]
   }
 ];
@@ -188,7 +191,7 @@ function category(key) {
           <h3>${esc(p.name)}</h3>
           <ul>${p.perks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
           <div class="price">${onSale ? `<s>${money(p.price)}</s> ` : ""}${money(now(p))}</div>
-          ${STORE.comingSoon ? '<button class="buy" disabled>COMING SOON</button>' : `<button class="buy" data-add="${p.id}">ADD TO CART</button>`}
+          ${STORE.comingSoon || p.id < 0 ? '<button class="buy" disabled>COMING SOON</button>' : `<button class="buy" data-add="${p.id}">ADD TO CART</button>`}
         </div>`).join("")}
     </div>
   </main>`;
